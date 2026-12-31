@@ -1,8 +1,11 @@
 from http.server import BaseHTTPRequestHandler
 import json
 import base64
-import fitz  # PyMuPDF
+import io
 from datetime import datetime
+from pypdf import PdfReader, PdfWriter
+from reportlab.pdfgen import canvas
+from reportlab.lib.colors import Color
 
 class handler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -16,58 +19,74 @@ class handler(BaseHTTPRequestHandler):
                 pdf_b64 = pdf_b64.split(',')[1]
             pdf_bytes = base64.b64decode(pdf_b64)
 
-            doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+            reader = PdfReader(io.BytesIO(pdf_bytes))
+            writer = PdfWriter()
             sig_found = False
 
-            for page in doc:
-                widgets = page.widgets()
-                if widgets:
-                    for w in widgets:
-                        # Check if it's a signature widget (field_type == 6)
-                        if w.field_type == 6:
+            for page in reader.pages:
+                annots = page.get("/Annots")
+                overlays = []
+
+                if annots:
+                    for annot_ref in annots:
+                        annot = annot_ref.get_object()
+                        if annot.get("/FT") == "/Sig" and "/Rect" in annot:
                             sig_found = True
-                            rect = w.rect
-                            
-                            # Remove old yellow question mark widget
-                            page.delete_widget(w)
-                            
-                            # White background to cover any old marks
-                            page.draw_rect(rect, color=(1, 1, 1), fill=(1, 1, 1))
-                            
-                            # Draw Green Checkmark Circle
-                            cx = rect.x0 + 22
-                            cy = (rect.y0 + rect.y1) / 2
-                            page.draw_circle(fitz.Point(cx, cy), 14, color=(0.08, 0.65, 0.3), fill=(0.08, 0.65, 0.3))
-                            
-                            # Draw White Tick inside the circle
-                            p1 = fitz.Point(cx - 6, cy + 1)
-                            p2 = fitz.Point(cx - 1, cy + 6)
-                            p3 = fitz.Point(cx + 7, cy - 5)
-                            page.draw_polyline([p1, p2, p3], color=(1, 1, 1), width=2.5)
-                            
-                            # Draw Signature Valid Text
-                            text_x = cx + 22
-                            page.insert_text(
-                                fitz.Point(text_x, rect.y0 + 16),
-                                "Signature valid",
-                                fontsize=11,
-                                fontname="helv",
-                                color=(0.05, 0.45, 0.2)
-                            )
-                            now_str = datetime.now().strftime("%Y.%m.%d %H:%M:%S")
-                            page.insert_text(
-                                fitz.Point(text_x, rect.y0 + 30),
-                                f"Verified Display Copy • {now_str}",
-                                fontsize=7.5,
-                                fontname="helv",
-                                color=(0.25, 0.25, 0.25)
-                            )
+                            rect = [float(v) for v in annot["/Rect"]]
+                            overlays.append(rect)
 
-            # Save as flattened PDF
-            output_bytes = doc.tobytes(garbage=4, deflate=True)
-            doc.close()
+                if overlays:
+                    page_w = float(page.mediabox.width)
+                    page_h = float(page.mediabox.height)
+                    packet = io.BytesIO()
+                    c = canvas.Canvas(packet, pagesize=(page_w, page_h))
 
-            out_b64 = base64.b64encode(output_bytes).decode('utf-8')
+                    for x0, y0, x1, y1 in overlays:
+                        # White box to cover yellow question mark
+                        c.setFillColorRGB(1, 1, 1)
+                        c.setStrokeColorRGB(1, 1, 1)
+                        c.rect(x0, y0, x1 - x0, y1 - y0, fill=1, stroke=0)
+
+                        # Green circle
+                        cx = x0 + 20
+                        cy = (y0 + y1) / 2
+                        r = min(13, max(8, (y1 - y0) * 0.35))
+                        c.setFillColor(Color(0.08, 0.65, 0.3))
+                        c.circle(cx, cy, r, fill=1, stroke=0)
+
+                        # White tick
+                        c.setStrokeColorRGB(1, 1, 1)
+                        c.setLineWidth(2)
+                        p = c.beginPath()
+                        p.moveTo(cx - r * 0.45, cy - r * 0.05)
+                        p.lineTo(cx - r * 0.1, cy - r * 0.4)
+                        p.lineTo(cx + r * 0.5, cy + r * 0.35)
+                        c.drawPath(p, stroke=1, fill=0)
+
+                        # Text
+                        tx = cx + r + 8
+                        c.setFillColor(Color(0.05, 0.45, 0.2))
+                        c.setFont("Helvetica-Bold", 10)
+                        c.drawString(tx, cy + 4, "Signature valid")
+
+                        now_str = datetime.now().strftime("%Y.%m.%d %H:%M:%S")
+                        c.setFillColorRGB(0.25, 0.25, 0.25)
+                        c.setFont("Helvetica", 7)
+                        c.drawString(tx, cy - 8, f"Verified Display Copy • {now_str}")
+
+                    c.save()
+                    packet.seek(0)
+                    overlay_pdf = PdfReader(packet)
+                    page.merge_page(overlay_pdf.pages[0])
+
+                writer.add_page(page)
+
+            # Remove interactive signature annotations to flatten
+            writer.remove_links()
+            out_stream = io.BytesIO()
+            writer.write(out_stream)
+            out_b64 = base64.b64encode(out_stream.getvalue()).decode('utf-8')
+
             self._send_json(200, {
                 "success": True,
                 "sig_found": sig_found,
