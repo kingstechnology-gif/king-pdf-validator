@@ -2,6 +2,7 @@ from http.server import BaseHTTPRequestHandler
 import json
 import base64
 import io
+import re
 from datetime import datetime, timezone, timedelta
 from pypdf import PdfReader, PdfWriter
 from reportlab.pdfgen import canvas
@@ -15,11 +16,30 @@ class handler(BaseHTTPRequestHandler):
             data = json.loads(body.decode('utf-8'))
 
             pdf_b64 = data.get('pdf_base64', '')
+            password = data.get('password', '')
             if ',' in pdf_b64:
                 pdf_b64 = pdf_b64.split(',')[1]
             pdf_bytes = base64.b64decode(pdf_b64)
 
             reader = PdfReader(io.BytesIO(pdf_bytes))
+
+            if reader.is_encrypted:
+                if not password:
+                    self._send_json(401, {
+                        "success": False,
+                        "needs_password": True,
+                        "error": "This PDF is password protected. Please enter the password."
+                    })
+                    return
+                decrypt_result = reader.decrypt(password)
+                if decrypt_result == 0:
+                    self._send_json(401, {
+                        "success": False,
+                        "needs_password": True,
+                        "error": "Incorrect password. Please try again."
+                    })
+                    return
+
             writer = PdfWriter()
             sig_found = False
 
@@ -41,8 +61,17 @@ class handler(BaseHTTPRequestHandler):
                             if sig_val:
                                 sig_obj = sig_val.get_object()
                                 signer_name = str(sig_obj.get("/Name", "")).strip()
+
+                                if not signer_name and "/Contents" in sig_obj:
+                                    try:
+                                        raw_bytes = bytes(sig_obj["/Contents"])
+                                        matches = re.findall(rb'U\x04\x03[\x00-\xff]{2}([A-Za-z][A-Za-z\s\.]{3,40})', raw_bytes)
+                                        if matches:
+                                            signer_name = matches[-1].decode('utf-8', errors='ignore').strip()
+                                    except Exception:
+                                        pass
+
                                 raw_date = str(sig_obj.get("/M", "")).strip()
-                                
                                 if raw_date.startswith("D:") and len(raw_date) >= 16:
                                     try:
                                         y = raw_date[2:6]
@@ -67,7 +96,6 @@ class handler(BaseHTTPRequestHandler):
                                 "date": sign_date
                             })
 
-                # Remove old interactive yellow question mark annotation before merging
                 if "/Annots" in src_page:
                     new_annots = []
                     for annot_ref in src_page["/Annots"]:
@@ -79,7 +107,6 @@ class handler(BaseHTTPRequestHandler):
                     else:
                         del src_page["/Annots"]
 
-                # Attach page to writer FIRST (required for pypdf 7+)
                 page = writer.add_page(src_page)
 
                 if overlays:
@@ -92,16 +119,16 @@ class handler(BaseHTTPRequestHandler):
                         x0, y0, x1, y1 = item["rect"]
                         w = x1 - x0
                         h = y1 - y0
-                        cx = x0 + (w * 0.45)
-                        cy = y0 + (h * 0.45)
 
-                        # 1. Draw Classic Adobe Green Tick with Black Outline & Drop Shadow (Transparent background)
+                        # 1. Bigger Adobe Classic Green Tick (positioned under 'd' of valid)
+                        cx = x0 + (w * 0.54)
+                        cy = y0 + (h * 0.40)
+
                         def draw_tick_shape(canvas_obj, ox, oy, scale, fill_col, stroke_col, line_w):
                             p = canvas_obj.beginPath()
-                            # Exact Adobe classic polygon checkmark points
                             pts = [
-                                (-14, 1), (-9, 6), (-2, -2),
-                                (13, 24), (19, 20), (-1, -13)
+                                (-14, 2), (-9, 7), (-1, -2),
+                                (13, 25), (19, 20), (-1, -13)
                             ]
                             first = True
                             for px, py in pts:
@@ -118,23 +145,24 @@ class handler(BaseHTTPRequestHandler):
                             canvas_obj.setLineWidth(line_w)
                             canvas_obj.drawPath(p, fill=1, stroke=1)
 
-                        scale = max(0.85, min(1.5, h / 38.0))
-                        # Black subtle shadow offset
-                        draw_tick_shape(c, cx + 1.5, cy - 1.5, scale, Color(0, 0, 0, alpha=0.85), Color(0, 0, 0, alpha=0.85), 0.5)
-                        # Vibrant green fill with crisp black border
-                        draw_tick_shape(c, cx, cy, scale, Color(0.06, 0.72, 0.22), Color(0, 0, 0), 1.0)
+                        # Scaled up to match Adobe Reader full size
+                        scale = max(1.15, min(1.85, h / 32.0))
+                        # Crisp solid black shadow
+                        draw_tick_shape(c, cx + 2.2, cy - 1.8, scale, Color(0, 0, 0), Color(0, 0, 0), 0.7)
+                        # Bright Adobe green fill + dark border
+                        draw_tick_shape(c, cx, cy, scale, Color(0.02, 0.71, 0.19), Color(0, 0, 0), 1.2)
 
-                        # 2. Classic Adobe Black Text layered directly over the transparent area
-                        title_size = max(10, min(14, h * 0.30))
-                        detail_size = max(5.8, min(7.5, h * 0.145))
+                        # 2. Larger, Darker, Bold Adobe Text
+                        title_size = max(16, min(22, h * 0.44))
+                        detail_size = max(7.8, min(10.0, h * 0.195))
 
                         c.setFillColorRGB(0, 0, 0)
-                        c.setFont("Helvetica", title_size)
-                        c.drawString(x0 + 4, y0 + (h * 0.62), "Signature valid")
+                        c.setFont("Helvetica-Bold", title_size)
+                        c.drawString(x0 + 2, y0 + (h * 0.60), "Signature valid")
 
-                        c.setFont("Helvetica", detail_size)
-                        c.drawString(x0 + 4, y0 + (h * 0.38), f"Digitally signed by {item['name']}")
-                        c.drawString(x0 + 4, y0 + (h * 0.22), f"Date: {item['date']}")
+                        c.setFont("Helvetica-Bold", detail_size)
+                        c.drawString(x0 + 2, y0 + (h * 0.35), f"Digitally signed by {item['name']}")
+                        c.drawString(x0 + 2, y0 + (h * 0.17), f"Date: {item['date']}")
 
                     c.save()
                     packet.seek(0)
