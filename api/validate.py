@@ -23,8 +23,8 @@ class handler(BaseHTTPRequestHandler):
             writer = PdfWriter()
             sig_found = False
 
-            for page in reader.pages:
-                annots = page.get("/Annots")
+            for src_page in reader.pages:
+                annots = src_page.get("/Annots")
                 overlays = []
 
                 if annots:
@@ -34,6 +34,9 @@ class handler(BaseHTTPRequestHandler):
                             sig_found = True
                             rect = [float(v) for v in annot["/Rect"]]
                             overlays.append(rect)
+
+                # Attach page to writer FIRST (required for pypdf 7+)
+                page = writer.add_page(src_page)
 
                 if overlays:
                     page_w = float(page.mediabox.width)
@@ -74,8 +77,6 @@ class handler(BaseHTTPRequestHandler):
                     packet.seek(0)
                     overlay_pdf = PdfReader(packet)
                     page.merge_page(overlay_pdf.pages[0])
-
-                writer.add_page(page)
 
             writer.remove_links()
             out_stream = io.BytesIO()
