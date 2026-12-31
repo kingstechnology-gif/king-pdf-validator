@@ -42,19 +42,16 @@ class handler(BaseHTTPRequestHandler):
                     c = canvas.Canvas(packet, pagesize=(page_w, page_h))
 
                     for x0, y0, x1, y1 in overlays:
-                        # White box to cover yellow question mark
                         c.setFillColorRGB(1, 1, 1)
                         c.setStrokeColorRGB(1, 1, 1)
                         c.rect(x0, y0, x1 - x0, y1 - y0, fill=1, stroke=0)
 
-                        # Green circle
                         cx = x0 + 20
                         cy = (y0 + y1) / 2
                         r = min(13, max(8, (y1 - y0) * 0.35))
                         c.setFillColor(Color(0.08, 0.65, 0.3))
                         c.circle(cx, cy, r, fill=1, stroke=0)
 
-                        # White tick
                         c.setStrokeColorRGB(1, 1, 1)
                         c.setLineWidth(2)
                         p = c.beginPath()
@@ -63,11 +60,10 @@ class handler(BaseHTTPRequestHandler):
                         p.lineTo(cx + r * 0.5, cy + r * 0.35)
                         c.drawPath(p, stroke=1, fill=0)
 
-                        # Text
                         tx = cx + r + 8
                         c.setFillColor(Color(0.05, 0.45, 0.2))
                         c.setFont("Helvetica-Bold", 10)
-                        c.drawString(tx, cy + 4, "Signature valid")
+                        c.drawString(tx, cy + 3, "Signature valid")
 
                         now_str = datetime.now().strftime("%Y.%m.%d %H:%M:%S")
                         c.setFillColorRGB(0.25, 0.25, 0.25)
@@ -81,7 +77,6 @@ class handler(BaseHTTPRequestHandler):
 
                 writer.add_page(page)
 
-            # Remove interactive signature annotations to flatten
             writer.remove_links()
             out_stream = io.BytesIO()
             writer.write(out_stream)
