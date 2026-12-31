@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>King PDF Signature Validator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, #1e3a8a, #0f172a 55%, #020617);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .glass-card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 24px;
+      padding: 36px 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: #93c5fd;
+      background: rgba(37, 99, 235, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+    p.subtitle { font-size: 14px; color: #94a3b8; margin-bottom: 28px; line-height: 1.5; }
+    .drop-zone {
+      border: 2px dashed rgba(59, 130, 246, 0.5);
+      border-radius: 16px;
+      padding: 32px 20px;
+      background: rgba(30, 58, 138, 0.15);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      margin-bottom: 20px;
+    }
+    .drop-zone:hover { border-color: #60a5fa; background: rgba(37, 99, 235, 0.22); }
+    .drop-zone input { display: none; }
+    .file-name { font-size: 14px; color: #e2e8f0; font-weight: 500; word-break: break-all; }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.5);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-green {
+      margin-top: 12px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      box-shadow: 0 10px 25px -5px rgba(22, 163, 74, 0.45);
+      display: none;
+    }
+    .status { margin-top: 18px; font-size: 13.5px; color: #cbd5e1; min-height: 20px; }
+    .note {
+      margin-top: 24px;
+      font-size: 11.5px;
+      color: #64748b;
+      line-height: 1.5;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      padding-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="glass-card">
+    <span class="badge">KING TOOL • PDF UTILITY</span>
+    <h1>PDF Signature Display Copy</h1>
+    <p class="subtitle">Convert yellow question mark digital signatures into clean Green Tick verified display copies.</p>
+
+    <label class="drop-zone" for="pdfInput">
+      <input type="file" id="pdfInput" accept="application/pdf" />
+      <div id="fileLabel" class="file-name">Click to select a digitally signed PDF</div>
+    </label>
+
+    <button id="validateBtn" class="btn" disabled>Validate & Generate Green Tick PDF</button>
+    <button id="downloadBtn" class="btn btn-green">Download Verified Display Copy</button>
+
+    <div id="status" class="status"></div>
+
+    <div class="note">
+      Keep your original file. This copy is flattened for display and print convenience only; the original PDF remains the legally signed record.
+    </div>
+  </div>
+
+  <script>
+    const pdfInput = document.getElementById('pdfInput');
+    const fileLabel = document.getElementById('fileLabel');
+    const validateBtn = document.getElementById('validateBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const statusEl = document.getElementById('status');
+
+    let selectedFile = null;
+    let outputPdfB64 = null;
+
+    pdfInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      fileLabel.textContent = file.name;
+      validateBtn.disabled = false;
+      downloadBtn.style.display = 'none';
+      statusEl.textContent = '';
+    });
+
+    validateBtn.addEventListener('click', () => {
+      if (!selectedFile) return;
+      validateBtn.disabled = true;
+      downloadBtn.style.display = 'none';
+      statusEl.textContent = 'Processing signature & flattening PDF...';
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const res = await fetch('/api/validate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pdf_base64: reader.result })
+          });
+          const data = await res.json();
+
+          if (!res.ok || !data.success) {
+            throw new Error(data.error || 'Failed to process PDF');
+          }
+
+          outputPdfB64 = data.pdf_base64;
+          downloadBtn.style.display = 'block';
+          statusEl.textContent = data.sig_found
+            ? 'Signature field found and updated with Green Tick!'
+            : 'PDF flattened (no standard signature box detected).';
+        } catch (err) {
+          statusEl.textContent = 'Error: ' + err.message;
+        } finally {
+          validateBtn.disabled = false;
+        }
+      };
+      reader.readAsDataURL(selectedFile);
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      if (!outputPdfB64) return;
+      const link = document.createElement('a');
+      link.href = 'data:application/pdf;base64,' + outputPdfB64;
+      const baseName = selectedFile ? selectedFile.name.replace(/\.pdf$/i, '') : 'Document';
+      link.download = `King_PDF_${baseName}_Verified.pdf`;
+      link.click();
+    });
+  </script>
+</body>
+</html>
