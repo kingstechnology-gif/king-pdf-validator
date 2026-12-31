@@ -40,22 +40,45 @@
       margin-bottom: 16px;
     }
     h1 { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
-    p.subtitle { font-size: 14px; color: #94a3b8; margin-bottom: 28px; line-height: 1.5; }
+    p.subtitle { font-size: 14px; color: #94a3b8; margin-bottom: 24px; line-height: 1.5; }
     .drop-zone {
       display: block;
       width: 100%;
       border: 2px dashed rgba(59, 130, 246, 0.55);
       border-radius: 16px;
-      padding: 36px 20px;
+      padding: 34px 20px;
       background: rgba(30, 58, 138, 0.18);
       cursor: pointer;
       transition: all 0.25s ease;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       text-align: center;
     }
     .drop-zone:hover { border-color: #60a5fa; background: rgba(37, 99, 235, 0.25); }
     .drop-zone input { display: none; }
     .file-name { font-size: 14px; color: #e2e8f0; font-weight: 500; word-break: break-all; }
+    .pwd-box {
+      width: 100%;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+    .pwd-box label {
+      display: block;
+      font-size: 12px;
+      color: #93c5fd;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .pwd-box input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      background: rgba(15, 23, 42, 0.75);
+      color: #f8fafc;
+      font-size: 14px;
+      outline: none;
+    }
+    .pwd-box input:focus { border-color: #60a5fa; }
     .btn {
       width: 100%;
       padding: 14px;
@@ -79,7 +102,7 @@
     }
     .status { margin-top: 18px; font-size: 13.5px; color: #cbd5e1; min-height: 20px; word-break: break-word; }
     .note {
-      margin-top: 24px;
+      margin-top: 22px;
       font-size: 11.5px;
       color: #64748b;
       line-height: 1.5;
@@ -92,12 +115,17 @@
   <div class="glass-card">
     <span class="badge">KING TOOL • PDF UTILITY</span>
     <h1>PDF Signature Display Copy</h1>
-    <p class="subtitle">Convert yellow question mark digital signatures into clean Green Tick verified display copies.</p>
+    <p class="subtitle">Convert yellow question mark digital signatures into clean Adobe-style Green Tick verified display copies.</p>
 
     <label class="drop-zone" for="pdfInput">
       <input type="file" id="pdfInput" accept="application/pdf" />
       <div id="fileLabel" class="file-name">Click to select a digitally signed PDF</div>
     </label>
+
+    <div class="pwd-box">
+      <label for="pdfPassword">PDF Password (Optional - only if file is locked)</label>
+      <input type="password" id="pdfPassword" placeholder="Enter PDF password if protected" />
+    </div>
 
     <button id="validateBtn" class="btn" disabled>Validate & Generate Green Tick PDF</button>
     <button id="downloadBtn" class="btn btn-green">Download Verified Display Copy</button>
@@ -111,6 +139,7 @@
 
   <script>
     const pdfInput = document.getElementById('pdfInput');
+    const pdfPassword = document.getElementById('pdfPassword');
     const fileLabel = document.getElementById('fileLabel');
     const validateBtn = document.getElementById('validateBtn');
     const downloadBtn = document.getElementById('downloadBtn');
@@ -141,7 +170,10 @@
           const res = await fetch('/api/validate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pdf_base64: reader.result })
+            body: JSON.stringify({
+              pdf_base64: reader.result,
+              password: pdfPassword.value.trim()
+            })
           });
 
           const rawText = await res.text();
@@ -153,13 +185,16 @@
           }
 
           if (!res.ok || !data.success) {
+            if (data.needs_password) {
+              pdfPassword.focus();
+            }
             throw new Error(data.error || 'Failed to process PDF');
           }
 
           outputPdfB64 = data.pdf_base64;
           downloadBtn.style.display = 'block';
           statusEl.textContent = data.sig_found
-            ? 'Signature field found and updated with Green Tick!'
+            ? 'Signature field found and updated with Adobe-style Green Tick!'
             : 'PDF flattened (no standard signature box detected).';
         } catch (err) {
           statusEl.textContent = 'Error: ' + err.message;
