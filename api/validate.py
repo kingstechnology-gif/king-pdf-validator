@@ -120,7 +120,7 @@ class handler(BaseHTTPRequestHandler):
                         w = x1 - x0
                         h = y1 - y0
 
-                        # 1. Bigger Adobe Classic Green Tick (positioned under 'd' of valid)
+                        # 1. Adobe Classic Green Tick (positioned under 'd' of valid)
                         cx = x0 + (w * 0.54)
                         cy = y0 + (h * 0.40)
 
@@ -145,24 +145,23 @@ class handler(BaseHTTPRequestHandler):
                             canvas_obj.setLineWidth(line_w)
                             canvas_obj.drawPath(p, fill=1, stroke=1)
 
-                        # Scaled up to match Adobe Reader full size
                         scale = max(1.15, min(1.85, h / 32.0))
-                        # Crisp solid black shadow
+                        # Hard solid black drop shadow
                         draw_tick_shape(c, cx + 2.2, cy - 1.8, scale, Color(0, 0, 0), Color(0, 0, 0), 0.7)
-                        # Bright Adobe green fill + dark border
-                        draw_tick_shape(c, cx, cy, scale, Color(0.02, 0.71, 0.19), Color(0, 0, 0), 1.2)
+                        # Bright Adobe green fill + crisp black border
+                        draw_tick_shape(c, cx, cy, scale, Color(0.02, 0.71, 0.19), Color(0, 0, 0), 1.1)
 
-                        # 2. Larger, Darker, Bold Adobe Text
+                        # 2. Regular Helvetica (Not Bold) - Matching Adobe Reader Reference
                         title_size = max(16, min(22, h * 0.44))
-                        detail_size = max(7.8, min(10.0, h * 0.195))
+                        detail_size = max(7.5, min(9.5, h * 0.185))
 
                         c.setFillColorRGB(0, 0, 0)
-                        c.setFont("Helvetica-Bold", title_size)
+                        c.setFont("Helvetica", title_size)
                         c.drawString(x0 + 2, y0 + (h * 0.60), "Signature valid")
 
-                        c.setFont("Helvetica-Bold", detail_size)
-                        c.drawString(x0 + 2, y0 + (h * 0.35), f"Digitally signed by {item['name']}")
-                        c.drawString(x0 + 2, y0 + (h * 0.17), f"Date: {item['date']}")
+                        c.setFont("Helvetica", detail_size)
+                        c.drawString(x0 + 2, y0 + (h * 0.36), f"Digitally signed by {item['name']}")
+                        c.drawString(x0 + 2, y0 + (h * 0.19), f"Date: {item['date']}")
 
                     c.save()
                     packet.seek(0)
