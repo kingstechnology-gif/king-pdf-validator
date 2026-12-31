@@ -34,21 +34,15 @@ class handler(BaseHTTPRequestHandler):
                             sig_found = True
                             rect = [float(v) for v in annot["/Rect"]]
                             
-                            # Read real signature details from the PDF dictionary
                             sig_val = annot.get("/V")
                             signer_name = ""
                             sign_date = ""
-                            reason = ""
-                            location = ""
                             
                             if sig_val:
                                 sig_obj = sig_val.get_object()
                                 signer_name = str(sig_obj.get("/Name", "")).strip()
                                 raw_date = str(sig_obj.get("/M", "")).strip()
-                                reason = str(sig_obj.get("/Reason", "")).strip()
-                                location = str(sig_obj.get("/Location", "")).strip()
                                 
-                                # Format PDF date (D:20261231120414+05'30') -> readable IST format
                                 if raw_date.startswith("D:") and len(raw_date) >= 16:
                                     try:
                                         y = raw_date[2:6]
@@ -57,7 +51,7 @@ class handler(BaseHTTPRequestHandler):
                                         hh = raw_date[10:12]
                                         mm = raw_date[12:14]
                                         ss = raw_date[14:16]
-                                        sign_date = f"{y}.{m}.{d} {hh}:{mm}:{ss} IST"
+                                        sign_date = f"{y}.{m}.{d} {hh}:{mm}:{ss} +05'30'"
                                     except Exception:
                                         sign_date = raw_date
                                 elif raw_date:
@@ -65,15 +59,25 @@ class handler(BaseHTTPRequestHandler):
 
                             if not sign_date:
                                 ist = timezone(timedelta(hours=5, minutes=30))
-                                sign_date = datetime.now(ist).strftime("%Y.%m.%d %H:%M:%S IST")
+                                sign_date = datetime.now(ist).strftime("%Y.%m.%d %H:%M:%S +05'30'")
 
                             overlays.append({
                                 "rect": rect,
-                                "name": signer_name or "Authorized Signatory",
-                                "date": sign_date,
-                                "reason": reason,
-                                "location": location
+                                "name": signer_name or "AUTHORIZED SIGNATORY",
+                                "date": sign_date
                             })
+
+                # Remove old interactive yellow question mark annotation before merging
+                if "/Annots" in src_page:
+                    new_annots = []
+                    for annot_ref in src_page["/Annots"]:
+                        annot = annot_ref.get_object()
+                        if annot.get("/FT") != "/Sig":
+                            new_annots.append(annot_ref)
+                    if new_annots:
+                        src_page["/Annots"] = new_annots
+                    else:
+                        del src_page["/Annots"]
 
                 # Attach page to writer FIRST (required for pypdf 7+)
                 page = writer.add_page(src_page)
@@ -88,55 +92,49 @@ class handler(BaseHTTPRequestHandler):
                         x0, y0, x1, y1 = item["rect"]
                         w = x1 - x0
                         h = y1 - y0
+                        cx = x0 + (w * 0.45)
+                        cy = y0 + (h * 0.45)
 
-                        # 1. Clean white background covering yellow question mark
-                        c.setFillColorRGB(1, 1, 1)
-                        c.setStrokeColorRGB(1, 1, 1)
-                        c.rect(x0, y0, w, h, fill=1, stroke=0)
+                        # 1. Draw Classic Adobe Green Tick with Black Outline & Drop Shadow (Transparent background)
+                        def draw_tick_shape(canvas_obj, ox, oy, scale, fill_col, stroke_col, line_w):
+                            p = canvas_obj.beginPath()
+                            # Exact Adobe classic polygon checkmark points
+                            pts = [
+                                (-14, 1), (-9, 6), (-2, -2),
+                                (13, 24), (19, 20), (-1, -13)
+                            ]
+                            first = True
+                            for px, py in pts:
+                                sx = ox + (px * scale)
+                                sy = oy + (py * scale)
+                                if first:
+                                    p.moveTo(sx, sy)
+                                    first = False
+                                else:
+                                    p.lineTo(sx, sy)
+                            p.close()
+                            canvas_obj.setFillColor(fill_col)
+                            canvas_obj.setStrokeColor(stroke_col)
+                            canvas_obj.setLineWidth(line_w)
+                            canvas_obj.drawPath(p, fill=1, stroke=1)
 
-                        # 2. Adobe-style Green Checkmark Badge on the left
-                        badge_r = min(16, max(11, h * 0.28))
-                        cx = x0 + badge_r + 4
-                        cy = y0 + (h / 2)
+                        scale = max(0.85, min(1.5, h / 38.0))
+                        # Black subtle shadow offset
+                        draw_tick_shape(c, cx + 1.5, cy - 1.5, scale, Color(0, 0, 0, alpha=0.85), Color(0, 0, 0, alpha=0.85), 0.5)
+                        # Vibrant green fill with crisp black border
+                        draw_tick_shape(c, cx, cy, scale, Color(0.06, 0.72, 0.22), Color(0, 0, 0), 1.0)
 
-                        # Subtle green outer ring + solid fill
-                        c.setFillColor(Color(0.11, 0.58, 0.26))
-                        c.circle(cx, cy, badge_r, fill=1, stroke=0)
+                        # 2. Classic Adobe Black Text layered directly over the transparent area
+                        title_size = max(10, min(14, h * 0.30))
+                        detail_size = max(5.8, min(7.5, h * 0.145))
 
-                        # Crisp white checkmark inside
-                        c.setStrokeColorRGB(1, 1, 1)
-                        c.setLineWidth(max(1.8, badge_r * 0.16))
-                        c.setLineCap(1)
-                        c.setLineJoin(1)
-                        p = c.beginPath()
-                        p.moveTo(cx - badge_r * 0.42, cy - badge_r * 0.02)
-                        p.lineTo(cx - badge_r * 0.1, cy - badge_r * 0.36)
-                        p.lineTo(cx + badge_r * 0.46, cy + badge_r * 0.34)
-                        c.drawPath(p, stroke=1, fill=0)
+                        c.setFillColorRGB(0, 0, 0)
+                        c.setFont("Helvetica", title_size)
+                        c.drawString(x0 + 4, y0 + (h * 0.62), "Signature valid")
 
-                        # 3. Adobe-style Multi-line Signature Details
-                        tx = cx + badge_r + 8
-                        lines = []
-                        lines.append(("Signature valid", "Helvetica-Bold", 8.5, Color(0.05, 0.42, 0.18)))
-                        lines.append((f"Digitally signed by {item['name']}", "Helvetica", 6.2, Color(0.1, 0.1, 0.1)))
-                        lines.append((f"Date: {item['date']}", "Helvetica", 6.0, Color(0.15, 0.15, 0.15)))
-                        if item["reason"]:
-                            lines.append((f"Reason: {item['reason']}", "Helvetica", 5.8, Color(0.2, 0.2, 0.2)))
-                        if item["location"]:
-                            lines.append((f"Location: {item['location']}", "Helvetica", 5.8, Color(0.2, 0.2, 0.2)))
-
-                        # Vertically center all lines inside the signature box
-                        line_gap = min(8.2, (h - 6) / max(len(lines), 1))
-                        total_h = (len(lines) - 1) * line_gap
-                        start_y = cy + (total_h / 2) - 2
-
-                        for i, (txt, font_name, font_size, col) in enumerate(lines):
-                            c.setFillColor(col)
-                            c.setFont(font_name, font_size)
-                            # Clip very long text to fit box width
-                            max_chars = max(18, int((w - (tx - x0) - 4) / (font_size * 0.48)))
-                            display_txt = txt if len(txt) <= max_chars else txt[:max_chars - 2] + ".."
-                            c.drawString(tx, start_y - (i * line_gap), display_txt)
+                        c.setFont("Helvetica", detail_size)
+                        c.drawString(x0 + 4, y0 + (h * 0.38), f"Digitally signed by {item['name']}")
+                        c.drawString(x0 + 4, y0 + (h * 0.22), f"Date: {item['date']}")
 
                     c.save()
                     packet.seek(0)
