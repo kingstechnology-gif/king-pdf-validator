@@ -43,7 +43,7 @@
       flex: 1;
     }
 
-    /* Brand Header / Dynamic Nav Links */
+    /* Brand Header / Highlighted Button Nav Links */
     .navbar {
       display: flex;
       align-items: center;
@@ -52,7 +52,7 @@
       gap: 14px;
       margin-bottom: 30px;
       padding-bottom: 16px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
     }
     .brand {
       display: inline-flex;
@@ -88,33 +88,43 @@
     .header-links {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
     }
+    /* Highlighted Header Link Buttons */
     .nav-link-btn {
-      padding: 7px 13px;
-      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 12px;
       font-size: 13px;
-      font-weight: 600;
-      color: #e2e8f0;
+      font-weight: 700;
+      color: #ffffff;
       text-decoration: none;
-      background: rgba(30, 58, 138, 0.3);
-      border: 1px solid rgba(59, 130, 246, 0.3);
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border: 1px solid rgba(147, 197, 253, 0.55);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
       transition: all 0.2s ease;
     }
-    .nav-link-btn:hover { background: rgba(37, 99, 235, 0.5); color: #fff; }
-    .admin-btn {
-      padding: 7px 13px;
-      border-radius: 10px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #93c5fd;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(59, 130, 246, 0.4);
-      cursor: pointer;
+    .nav-link-btn:hover {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(59, 130, 246, 0.55);
     }
-    .admin-btn:hover { background: rgba(30, 58, 138, 0.6); color: #fff; }
-    .admin-btn.logged-in { color: #4ade80; border-color: rgba(34, 197, 94, 0.5); }
+    .admin-btn {
+      padding: 9px 15px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #bfdbfe;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .admin-btn:hover { background: rgba(30, 58, 138, 0.7); color: #fff; }
+    .admin-btn.logged-in { color: #4ade80; border-color: rgba(34, 197, 94, 0.6); background: rgba(20, 83, 45, 0.35); }
 
     /* Hero 2-Column Layout */
     .hero {
@@ -183,12 +193,12 @@
     .file-hint { font-size: 12px; color: #94a3b8; margin-top: 6px; }
     .pwd-box { width: 100%; margin-bottom: 16px; text-align: left; }
     .pwd-box label { display: block; font-size: 12px; color: #93c5fd; margin-bottom: 6px; font-weight: 500; }
-    .pwd-box input, .modal-input {
+    .pwd-box input, .modal-input, .modal-textarea {
       width: 100%; padding: 11px 13px; border-radius: 10px;
       border: 1px solid rgba(59, 130, 246, 0.4); background: rgba(15, 23, 42, 0.85);
-      color: #f8fafc; font-size: 13.5px; outline: none;
+      color: #f8fafc; font-size: 13.5px; outline: none; font-family: inherit;
     }
-    .pwd-box input:focus, .modal-input:focus { border-color: #60a5fa; }
+    .pwd-box input:focus, .modal-input:focus, .modal-textarea:focus { border-color: #60a5fa; }
     .btn {
       width: 100%; padding: 13px; border: none; border-radius: 12px;
       font-size: 14.5px; font-weight: 600; color: #fff; cursor: pointer;
@@ -203,6 +213,17 @@
     .btn-outline { background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(59, 130, 246, 0.45); color: #bfdbfe; box-shadow: none; }
     .status { margin-top: 16px; font-size: 13.5px; color: #cbd5e1; min-height: 20px; word-break: break-word; }
     .note { margin-top: 18px; font-size: 11.5px; color: #94a3b8; line-height: 1.45; border-top: 1px solid rgba(148, 163, 184, 0.15); padding-top: 12px; }
+
+    /* Ad Slots */
+    .ad-slot {
+      margin-top: 18px;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px dashed rgba(96, 165, 250, 0.25);
+      text-align: center;
+      overflow: hidden;
+    }
 
     /* Sections */
     .section { margin-top: 40px; }
@@ -224,13 +245,13 @@
     }
     .doc-pill span { color: #4ade80; font-weight: bold; }
 
-    /* Dynamic Footer */
+    /* Dynamic Footer & Highlighted Button Links */
     footer {
       width: 100%;
       max-width: 1080px;
-      margin: 48px auto 0;
-      padding-top: 20px;
-      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      margin: 40px auto 0;
+      padding-top: 22px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
       text-align: center;
       font-size: 12.5px;
       color: #94a3b8;
@@ -239,16 +260,29 @@
       display: flex;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 14px;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 16px;
     }
     .footer-links a {
-      color: #93c5fd;
-      text-decoration: none;
-      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 999px;
       font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      text-decoration: none;
+      background: linear-gradient(135deg, rgba(22, 163, 74, 0.85), rgba(21, 128, 61, 0.9));
+      border: 1px solid rgba(134, 239, 172, 0.45);
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+      transition: all 0.2s ease;
     }
-    .footer-links a:hover { color: #4ade80; text-decoration: underline; }
+    .footer-links a:hover {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(34, 197, 94, 0.5);
+    }
 
     /* Admin Modal */
     .modal-overlay {
@@ -257,7 +291,7 @@
       display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-card {
-      width: 100%; max-width: 680px; max-height: 90vh; overflow-y: auto;
+      width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto;
       background: #0f172a; border: 1px solid rgba(59, 130, 246, 0.45);
       border-radius: 20px; padding: 24px;
       box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
@@ -279,7 +313,7 @@
 </head>
 <body>
   <div class="container">
-    <!-- Top Brand Logo & Dynamic Header Links -->
+    <!-- Top Brand Logo & Highlighted Dynamic Header Links -->
     <header class="navbar">
       <a href="/" class="brand">
         <div class="brand-logo" aria-label="Kings E-Sign Logo">
@@ -340,6 +374,9 @@
         <button id="validateBtn" class="btn" disabled>Validate & Generate Green Tick PDF</button>
         <button id="downloadBtn" class="btn btn-green">Download Verified Display Copy</button>
 
+        <!-- Ad Slot Below PDF Output Download Button -->
+        <div id="downloadAdSlot" class="ad-slot hidden"></div>
+
         <div id="status" class="status"></div>
 
         <div class="note">
@@ -394,9 +431,12 @@
         </div>
       </div>
     </div>
+
+    <!-- Ad Slot at Home Page Bottom (Above Footer) -->
+    <div id="homeBottomAdSlot" class="ad-slot hidden" style="margin-top:32px;"></div>
   </div>
 
-  <!-- Dynamic Footer -->
+  <!-- Dynamic Footer with Highlighted Button Links -->
   <footer>
     <div id="dynamicFooterLinks" class="footer-links"></div>
     <p id="dynamicFooterText">© 2027 Kings E-Sign • Kings Technology (kingstechnology.in). Files are processed temporarily and never stored.</p>
@@ -412,7 +452,7 @@
 
       <!-- Login Form -->
       <div id="adminLoginView">
-        <p style="font-size:12.5px;color:#93c5fd;margin-bottom:14px;">Sign in with your Firebase Admin account (`kings-csc-portal`) to edit Header & Footer links.</p>
+        <p style="font-size:12.5px;color:#93c5fd;margin-bottom:14px;">Sign in with your Firebase Admin account (`kings-csc-portal`) to edit Header/Footer Buttons & Ad Codes.</p>
         <div style="display:flex;flex-direction:column;gap:10px;">
           <input id="adminEmail" class="modal-input" type="email" placeholder="Admin Email" />
           <input id="adminPass" class="modal-input" type="password" placeholder="Password" />
@@ -425,18 +465,30 @@
       <div id="adminCmsView" class="hidden">
         <div class="cms-group">
           <div class="flex-between">
-            <strong style="font-size:14px;color:#4ade80;">Header Navigation Links</strong>
-            <button class="btn btn-sm btn-outline" onclick="addCmsRow('header')">+ Add Header Link</button>
+            <strong style="font-size:14px;color:#4ade80;">Header Button Links</strong>
+            <button class="btn btn-sm btn-outline" onclick="addCmsRow('header')">+ Add Header Button</button>
           </div>
           <div id="cmsHeaderList"></div>
         </div>
 
         <div class="cms-group">
           <div class="flex-between">
-            <strong style="font-size:14px;color:#4ade80;">Footer Links</strong>
-            <button class="btn btn-sm btn-outline" onclick="addCmsRow('footer')">+ Add Footer Link</button>
+            <strong style="font-size:14px;color:#4ade80;">Footer Button Links</strong>
+            <button class="btn btn-sm btn-outline" onclick="addCmsRow('footer')">+ Add Footer Button</button>
           </div>
           <div id="cmsFooterList"></div>
+        </div>
+
+        <div class="cms-group">
+          <strong style="display:block;font-size:14px;color:#fbbf24;margin-bottom:10px;">Ads Management (AdSense / Adsterra / HTML)</strong>
+          <div style="margin-bottom:12px;">
+            <label style="display:block;font-size:12px;color:#93c5fd;margin-bottom:5px;font-weight:600;">Ad Code Below PDF Download Button</label>
+            <textarea id="cmsDownloadAdCode" class="modal-textarea" rows="3" placeholder="Paste <script> or HTML ad code here..."></textarea>
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;color:#93c5fd;margin-bottom:5px;font-weight:600;">Home Page Bottom Ad Code (Above Footer)</label>
+            <textarea id="cmsHomeBottomAdCode" class="modal-textarea" rows="3" placeholder="Paste <script> or HTML ad code here..."></textarea>
+          </div>
         </div>
 
         <div class="cms-group">
@@ -446,7 +498,7 @@
 
         <div class="flex-between" style="margin-top:16px;">
           <button class="btn btn-sm btn-danger" onclick="adminSignOut()">Logout</button>
-          <button class="btn btn-sm" style="background:linear-gradient(135deg,#16a34a,#15803d);padding:10px 20px;" onclick="saveCmsSettings()">Save Header & Footer</button>
+          <button class="btn btn-sm" style="background:linear-gradient(135deg,#16a34a,#15803d);padding:10px 20px;" onclick="saveCmsSettings()">Save Changes Live</button>
         </div>
         <p id="cmsSaveMsg" style="font-size:12.5px;color:#4ade80;text-align:right;margin-top:8px;"></p>
       </div>
@@ -477,28 +529,52 @@
         { label: "Home", url: "/" },
         { label: "WhatsApp Support", url: "https://wa.me/917845573455" }
       ],
-      footerText: "© 2027 Kings E-Sign • Kings Technology (kingstechnology.in). Files are processed temporarily and never stored."
+      footerText: "© 2027 Kings E-Sign • Kings Technology (kingstechnology.in). Files are processed temporarily and never stored.",
+      downloadAdCode: "",
+      homeBottomAdCode: ""
     };
-
-    function renderPublicLayout() {
-      const hBox = document.getElementById("dynamicHeaderLinks");
-      hBox.innerHTML = (layoutData.headerLinks || []).map(l =>
-        `<a href="${escHtml(l.url)}" target="_blank" rel="noopener" class="nav-link-btn">${escHtml(l.label)}</a>`
-      ).join("");
-
-      const fBox = document.getElementById("dynamicFooterLinks");
-      fBox.innerHTML = (layoutData.footerLinks || []).map(l =>
-        `<a href="${escHtml(l.url)}" target="_blank" rel="noopener">${escHtml(l.label)}</a>`
-      ).join("");
-
-      document.getElementById("dynamicFooterText").textContent = layoutData.footerText || "";
-    }
 
     function escHtml(s) {
       return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
-    // Load live Header & Footer links from Firestore
+    // Helper to execute <script> tags inside pasted AdSense / Adsterra codes
+    function renderAdSlot(elId, code) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const trimmed = (code || "").trim();
+      if (!trimmed) {
+        el.innerHTML = "";
+        el.classList.add("hidden");
+        return;
+      }
+      el.classList.remove("hidden");
+      el.innerHTML = trimmed;
+      el.querySelectorAll("script").forEach(oldScript => {
+        const newScript = document.createElement("script");
+        [...oldScript.attributes].forEach(attr => newScript.setAttribute(attr.name, attr.value));
+        if (oldScript.textContent) newScript.textContent = oldScript.textContent;
+        oldScript.parentNode.replaceChild(newScript, oldScript);
+      });
+    }
+
+    function renderPublicLayout() {
+      const hBox = document.getElementById("dynamicHeaderLinks");
+      hBox.innerHTML = (layoutData.headerLinks || []).map(l =>
+        `<a href="${escHtml(l.url)}" target="_blank" rel="noopener" class="nav-link-btn">${escHtml(l.label)} ↗</a>`
+      ).join("");
+
+      const fBox = document.getElementById("dynamicFooterLinks");
+      fBox.innerHTML = (layoutData.footerLinks || []).map(l =>
+        `<a href="${escHtml(l.url)}" target="_blank" rel="noopener">${escHtml(l.label)} ↗</a>`
+      ).join("");
+
+      document.getElementById("dynamicFooterText").textContent = layoutData.footerText || "";
+
+      renderAdSlot("downloadAdSlot", layoutData.downloadAdCode);
+      renderAdSlot("homeBottomAdSlot", layoutData.homeBottomAdCode);
+    }
+
     async function loadLayoutFromCloud() {
       try {
         const snap = await CMS_DOC.get();
@@ -507,7 +583,9 @@
           layoutData = {
             headerLinks: Array.isArray(data.headerLinks) ? data.headerLinks : layoutData.headerLinks,
             footerLinks: Array.isArray(data.footerLinks) ? data.footerLinks : layoutData.footerLinks,
-            footerText: data.footerText || layoutData.footerText
+            footerText: data.footerText || layoutData.footerText,
+            downloadAdCode: data.downloadAdCode || "",
+            homeBottomAdCode: data.homeBottomAdCode || ""
           };
         }
       } catch (e) {
@@ -516,7 +594,6 @@
       renderPublicLayout();
     }
 
-    // Admin Auth Listener
     auth.onAuthStateChanged(user => {
       const btn = document.getElementById("adminToggleBtn");
       const loginView = document.getElementById("adminLoginView");
@@ -565,6 +642,8 @@
       (layoutData.headerLinks || []).forEach(l => addCmsRow("header", l.label, l.url));
       (layoutData.footerLinks || []).forEach(l => addCmsRow("footer", l.label, l.url));
       document.getElementById("cmsFooterText").value = layoutData.footerText || "";
+      document.getElementById("cmsDownloadAdCode").value = layoutData.downloadAdCode || "";
+      document.getElementById("cmsHomeBottomAdCode").value = layoutData.homeBottomAdCode || "";
     }
 
     function addCmsRow(type, label = "", url = "") {
@@ -572,7 +651,7 @@
       const row = document.createElement("div");
       row.className = "cms-row";
       row.innerHTML = `
-        <input class="modal-input cms-label" placeholder="Link Name (e.g. CSC Portal)" value="${escHtml(label)}" />
+        <input class="modal-input cms-label" placeholder="Button Name (e.g. CSC Portal)" value="${escHtml(label)}" />
         <input class="modal-input cms-url" placeholder="https://..." value="${escHtml(url)}" />
         <button type="button" class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">Remove</button>
       `;
@@ -592,17 +671,20 @@
 
     async function saveCmsSettings() {
       const msg = document.getElementById("cmsSaveMsg");
+      msg.style.color = "#4ade80";
       msg.textContent = "Saving...";
       const payload = {
         headerLinks: readCmsRows("cmsHeaderList"),
         footerLinks: readCmsRows("cmsFooterList"),
-        footerText: document.getElementById("cmsFooterText").value.trim()
+        footerText: document.getElementById("cmsFooterText").value.trim(),
+        downloadAdCode: document.getElementById("cmsDownloadAdCode").value.trim(),
+        homeBottomAdCode: document.getElementById("cmsHomeBottomAdCode").value.trim()
       };
       try {
         await CMS_DOC.set(payload, { merge: true });
         layoutData = payload;
         renderPublicLayout();
-        msg.textContent = "Saved! Header & Footer updated live.";
+        msg.textContent = "Saved! Buttons & Ads updated live.";
       } catch (e) {
         msg.style.color = "#fb7185";
         msg.textContent = "Error: " + e.message;
@@ -684,7 +766,6 @@
       link.click();
     });
 
-    // Init
     loadLayoutFromCloud();
   </script>
 </body>
